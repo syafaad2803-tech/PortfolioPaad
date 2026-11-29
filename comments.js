@@ -1,319 +1,43 @@
-
-// =========================================
-// SUPABASE CONFIGURATION
-// =========================================
-
-const SUPABASE_URL =
-    "https://igoukcptqhtykblbyuvb.supabase.co";
-
-const SUPABASE_KEY =
-    "sb_publishable_KiSyzpDn9IRNeGRM-lpb2g_Z8byrPBE";
-
-const supabaseClient = window.supabase.createClient(
-    SUPABASE_URL,
-    SUPABASE_KEY
-);
-
-
-// =========================================
-// ONLINE COMMENT SYSTEM
-// =========================================
+// Visitor comments and contact form local storage
 
 (() => {
-
-    const get = id => document.getElementById(id);
-
-    const commentForm = get("commentForm");
-    const commentList = get("comments");
-    const commentCount = get("count");
-    const commentStatus = get("commentStatus");
-
-    if (!commentForm || !commentList || !commentCount || !commentStatus) {
+    function el(tag, text, cls) { const e = document.createElement(tag); e.textContent = text; if (cls)
+        e.className = cls; return e; }
+    function load() { try {
+        return JSON.parse(localStorage.getItem('syafaad-comments') || '[]');
+    }
+    catch {
+        return [];
+    } }
+    let comments = load();
+    function showComments() { $('count').textContent = comments.length; $('comments').replaceChildren(); comments.forEach(c => { const d = el('div', '', 'comment'); if (c.avatar) {
+        const im = document.createElement('img');
+        im.src = c.avatar;
+        im.alt = '';
+        d.append(im);
+    } d.append(el('strong', c.name), el('p', c.text), el('small', c.date)); $('comments').append(d); }); }
+    showComments();
+    $('commentForm').onsubmit = async (e) => { e.preventDefault(); const f = $('avatar').files[0]; if (f && (f.size > 5 * 1024 * 1024 || !['image/png', 'image/jpeg', 'image/webp'].includes(f.type))) {
+        $('commentStatus').textContent = 'Choose a PNG, JPEG or WebP under 5 MB.';
         return;
+    } let avatar = ''; try {
+        if (f)
+            avatar = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsDataURL(f); });
+        const next = [{ name: $('visitor').value, text: $('comment').value, date: new Date().toLocaleString(), avatar }, ...comments];
+        localStorage.setItem('syafaad-comments', JSON.stringify(next));
+        comments = next;
+        showComments();
+        e.target.reset();
+        $('commentStatus').textContent = 'Comment saved in this browser.';
     }
-
-
-    // Create HTML elements safely
-
-    function el(tag, text, cls) {
-
-        const element = document.createElement(tag);
-
-        element.textContent = text;
-
-        if (cls) {
-            element.className = cls;
-        }
-
-        return element;
-
+    catch {
+        $('commentStatus').textContent = 'Could not save. Try a smaller photo.';
+    } };
+    $('contactForm').onsubmit = e => { e.preventDefault(); try {
+        localStorage.setItem('syafaad-message', JSON.stringify({ name: $('name').value, email: $('email').value, message: $('message').value }));
+        $('contactStatus').textContent = 'Draft saved locally. No email was sent.';
     }
-
-
-    // =====================================
-    // LOAD COMMENTS FROM SUPABASE
-    // =====================================
-
-    async function loadComments() {
-
-        const { data, error } = await supabaseClient
-            .from("comments")
-            .select("*")
-            .order("created_at", {
-                ascending: false
-            });
-
-        if (error) {
-
-            console.error(error);
-
-            commentStatus.textContent =
-                "Unable to load comments.";
-
-            return;
-
-        }
-
-        showComments(data);
-
-    }
-
-
-    // =====================================
-    // DISPLAY COMMENTS
-    // =====================================
-
-    function showComments(comments) {
-
-        commentCount.textContent = comments.length;
-
-        commentList.replaceChildren();
-
-        comments.forEach(comment => {
-
-            const card = el("div", "", "comment");
-
-            if (comment.photo_url) {
-
-                const image = document.createElement("img");
-
-                image.src = comment.photo_url;
-
-                image.alt = "Profile photo";
-
-                card.append(image);
-
-            }
-
-            const date = new Date(
-                comment.created_at
-            ).toLocaleString("en-MY", {
-                timeZone: "Asia/Kuala_Lumpur"
-            });
-
-            card.append(
-
-                el("strong", comment.name),
-
-                el("p", comment.comment),
-
-                el("small", date)
-
-            );
-
-            commentList.append(card);
-
-        });
-
-    }
-
-
-    // =====================================
-    // SUBMIT NEW COMMENT
-    // =====================================
-
-    commentForm.onsubmit = async event => {
-
-        event.preventDefault();
-
-        const name = get("visitor").value.trim();
-
-        const comment = get("comment").value.trim();
-
-        const avatar = get("avatar");
-
-        const submitButton = commentForm.querySelector(
-            'button[type="submit"], button:not([type])'
-        );
-
-
-        // Validate input
-
-        if (!name || !comment) {
-
-            commentStatus.textContent =
-                "Please complete all required fields.";
-
-            return;
-
-        }
-
-        if (name.length > 80 || comment.length > 2000) {
-
-            commentStatus.textContent =
-                "Your name or comment is too long.";
-
-            return;
-
-        }
-
-
-        // Photo uploads require additional setup
-
-        if (avatar && avatar.files.length > 0) {
-
-            commentStatus.textContent =
-                "Photo uploads are not enabled yet. Please remove the photo.";
-
-            return;
-
-        }
-
-
-        // Prevent duplicate submission
-
-        if (submitButton) {
-            submitButton.disabled = true;
-        }
-
-        commentStatus.textContent =
-            "Posting your comment...";
-
-
-        try {
-
-            const { error } = await supabaseClient
-                .from("comments")
-                .insert({
-
-                    name: name,
-
-                    comment: comment,
-
-                    photo_url: null
-
-                });
-
-            if (error) {
-                throw error;
-            }
-
-            commentForm.reset();
-
-            await loadComments();
-
-            commentStatus.textContent =
-                "Your comment has been posted successfully!";
-
-        } catch (error) {
-
-            console.error(error);
-
-            commentStatus.textContent =
-                "Unable to post comment. Please try again.";
-
-        } finally {
-
-            if (submitButton) {
-                submitButton.disabled = false;
-            }
-
-        }
-
-    };
-
-
-    // =====================================
-    // REAL-TIME COMMENT UPDATES
-    // =====================================
-
-    supabaseClient
-        .channel("portfolio-comments")
-        .on(
-
-            "postgres_changes",
-
-            {
-                event: "*",
-                schema: "public",
-                table: "comments"
-            },
-
-            () => {
-
-                loadComments();
-
-            }
-
-        )
-        .subscribe(status => {
-
-            if (status === "SUBSCRIBED") {
-                loadComments();
-            }
-
-        });
-
-
-    // =====================================
-    // CONTACT FORM
-    // =====================================
-
-    const contactForm = get("contactForm");
-
-    if (contactForm) {
-
-        contactForm.onsubmit = event => {
-
-            event.preventDefault();
-
-            try {
-
-                localStorage.setItem(
-
-                    "syafaad-message",
-
-                    JSON.stringify({
-
-                        name: get("name").value,
-
-                        email: get("email").value,
-
-                        message: get("message").value
-
-                    })
-
-                );
-
-                get("contactStatus").textContent =
-                    "Draft saved locally. No email was sent.";
-
-            } catch (error) {
-
-                get("contactStatus").textContent =
-                    "Unable to save message.";
-
-            }
-
-        };
-
-    }
-
-
-    // =====================================
-    // INITIALIZE
-    // =====================================
-
-    loadComments();
-
+    catch {
+        $('contactStatus').textContent = 'Local storage unavailable.';
+    } };
 })();
