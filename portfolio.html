@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/><title>My Portfolio | Syafaad</title><link href="style.css" rel="stylesheet"/></head>
+    <body>
+        <canvas aria-hidden="true" id="stars"></canvas>
+        <nav aria-label="Main navigation"><a href="index.html">Homepage</a><a href="biodata.html">My Biodata</a><a aria-current="page" class="active" href="portfolio.html">My Portfolio</a><a href="video.html">My Video</a><a href="comments.html">Your Comments</a><button aria-label="Toggle ambient sound" aria-pressed="false" id="sound">♪</button></nav>
+        <main>
+            <!-- portfolio section -->
+            <section id="portfolio">
+                <h2>My Portfolio</h2>
+                <div aria-label="Portfolio categories" class="tabs" role="group"><button class="active" data-tab="Projects">⌘ Projects</button><button data-tab="Tech Stack">▣ Tech Stack</button>
+                    <button data-tab="My Gallery">▧ My Gallery</button></div>
+                <div class="cards" id="cards"></div>
+            </section>
+        </main>
+        <footer class="site-footer">© 2026 Muhammad Syafaad bin Ashri</footer>
+        <article id="detail">
+            <div class="project-breadcrumb">
+                <button id="back" type="button">← Back</button>
+                <span>Projects</span>
+                <span aria-hidden="true">›</span>
+                <span id="breadcrumbTitle"></span>
+            </div>
+            <div class="detail-grid">
+                <div>
+                    <p class="project-status" id="detailStatus"></p>
+                    <h1 id="detailTitle"></h1>
+                    <p id="detailText"></p>
+                    <h3>⌘ Technologies Used / Planned</h3>
+                    <div class="chips" id="detailTech"></div>
+                </div>
+                <img alt="Project concept preview" id="detailImage"/>
+            </div>
+        </article>
+        <script src="script.js"></script>
+        <script src="gallery.js"></script>
+        <script src="portfolio.js"></script>
+        <script src="liquid.js"></script>
+        <script src="reveal.js"></script>
+    </body>
+</html>
