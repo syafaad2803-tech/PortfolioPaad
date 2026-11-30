@@ -168,17 +168,6 @@ const supabaseClient = window.supabase.createClient(
         }
 
 
-        // Photo uploads require additional setup
-
-        if (avatar && avatar.files.length > 0) {
-
-            commentStatus.textContent =
-                "Photo uploads are not enabled yet. Please remove the photo.";
-
-            return;
-
-        }
-
 
         // Prevent duplicate submission
 
