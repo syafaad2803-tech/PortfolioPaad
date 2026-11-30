@@ -434,6 +434,133 @@
                             <p aria-live="polite" class="status" id="commentStatus">Comments are stored online.</p>
                         </form>
                         <div id="comments"></div>
+                        <!-- Display Supabase Comments on Homepage -->
+
+<style>
+    body.scroll-home #comments {
+        display: block !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        height: auto !important;
+        max-height: none !important;
+        overflow: visible !important;
+    }
+
+    body.scroll-home #comments .comment {
+        display: block !important;
+        margin-top: 15px;
+        padding: 15px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.04);
+    }
+
+    #comments .comment strong {
+        color: #38bdf8;
+    }
+
+    #comments .comment p {
+        margin: 8px 0;
+        overflow-wrap: anywhere;
+    }
+
+    #comments .comment small {
+        color: #94a3b8;
+        font-size: 12px;
+    }
+</style>
+
+<script>
+    (() => {
+
+        const homepageClient = window.supabase.createClient(
+            "https://igoukcptqhtykblbyuvb.supabase.co",
+            "sb_publishable_KiSyzpDn9IRNeGRM-lpb2g_Z8byrPBE"
+        );
+
+        const commentList = document.getElementById("comments");
+        const commentCount = document.getElementById("count");
+
+        async function loadHomepageComments() {
+
+            const { data, error } = await homepageClient
+                .from("comments")
+                .select("*")
+                .order("created_at", {
+                    ascending: false
+                });
+
+            if (error) {
+                console.error("Error loading comments:", error);
+                return;
+            }
+
+            commentList.replaceChildren();
+
+            commentCount.textContent = data.length;
+
+            if (data.length === 0) {
+                commentList.textContent = "No comments yet.";
+                return;
+            }
+
+            data.forEach(item => {
+
+                const card = document.createElement("div");
+                card.className = "comment";
+
+                const name = document.createElement("strong");
+                name.textContent = item.name;
+
+                const message = document.createElement("p");
+                message.textContent = item.comment;
+
+                const date = document.createElement("small");
+
+                date.textContent = new Date(
+                    item.created_at
+                ).toLocaleString("en-MY", {
+                    timeZone: "Asia/Kuala_Lumpur"
+                });
+
+                card.appendChild(name);
+                card.appendChild(message);
+                card.appendChild(date);
+
+                commentList.appendChild(card);
+
+            });
+
+        }
+
+        // Load all existing comments
+
+        loadHomepageComments();
+
+
+        // Automatically update when new comments arrive
+
+        homepageClient
+            .channel("homepage-comments")
+            .on(
+                "postgres_changes",
+                {
+                    event: "*",
+                    schema: "public",
+                    table: "comments"
+                },
+                () => {
+                    loadHomepageComments();
+                }
+            )
+            .subscribe(status => {
+                if (status === "SUBSCRIBED") {
+                    loadHomepageComments();
+                }
+            });
+
+    })();
+</script>
                     </div>
                 </div>
                 <a class="btn standalone-link" href="comments.html">Open full Your Comments page ↗</a>
